@@ -198,12 +198,34 @@ buys a runtime, not a dependency, the Markdown parser is still the only line in
 `composer.json`. And like the rest of the build, it runs on my machine, never the
 server.
 
-Two notes on the share card, since the formats look arbitrary. The source is
-the SVG; the raster is a JPEG and not a PNG because the card carries a
-photograph, and PNG could not get it under 300 KB, which is roughly where some
-chat apps stop showing a preview at all. And the card is still the cream v1,
-while the site went dark in v2. It wants redrawing, and that is a drawing job,
-not a compression one.
+## The share card
+
+The thing that shows up when someone drops the link in Slack. `og-image.svg` is
+the source you edit; `og-image.jpg` is what the crawlers get, because nobody
+renders an SVG `og:image`. The card is the site seen from outside: same fake
+window, same chrome bar and `LIVE` badge, the portrait, the stack line. The v1
+was cream paper and a cloud of tech logos, and the day the site went dark it
+stopped describing the page it links to.
+
+Rasterizing it is the fiddly part. The card is set in DM Serif Display, which
+lives in `assets/fonts/` and is not installed on this machine, so the render
+goes through a headless Chrome fed an HTML wrapper that declares the woff2 files
+by absolute path (`<style>@font-face { src: url('file:///.../assets/fonts/...')
+}</style>` followed by the SVG, nothing else):
+
+```bash
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+  --headless=new --disable-gpu --hide-scrollbars --force-device-scale-factor=1 \
+  --window-size=1200,630 --screenshot=card.png "file://$PWD/wrapper.html"
+magick card.png -strip -quality 90 -sampling-factor 4:4:4 og-image.jpg
+```
+
+JPEG and not PNG because the card carries a photograph: the render Chrome hands
+over is a 303 KB PNG, and the JPEG is 91. Somewhere around 300 KB is where some
+chat apps quietly stop showing a preview at all, so the PNG sits exactly on the
+line I would rather not be standing on. At quality 90 with no chroma subsampling
+the JPEG measures 43 dB against it, which is past the point where you could tell
+the two apart.
 
 ## Stack
 
