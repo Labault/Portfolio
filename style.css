@@ -72,6 +72,14 @@
 :root {
   --font-sans    : 'Inter', system-ui, sans-serif;
   --font-serif   : 'DM Serif Display', Georgia, serif;
+  /* La couche instrument appelait ce token depuis la v2 sans qu'il
+     existe nulle part : la barre de chrome, la barre d'etat et le
+     journal de deploiement retombaient donc sur Inter, soit l'inverse
+     de ce qui est ecrit pour eux. Pile systeme et pas un troisieme
+     woff2 : quatre lignes d'interface ne valent pas une police a
+     telecharger, et le mono du systeme est deja celui du terminal
+     que ces barres imitent. */
+  --font-mono    : ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* Core colors - v2 "salle de controle", ardoise froide.
      Les noms de la v1 sont conserves : --ink reste la couleur du
@@ -1849,8 +1857,15 @@ a:not(.footer-duck):focus-visible {
   border-bottom : none;
   border-radius : 8px 8px 0 0;
 }
+/* L'URL se tronque au lieu de pousser la barre. Un item flex ne
+   descend pas sous sa largeur min-content sans min-width: 0, et
+   min-content ici c'est le plus long morceau d'URL insecable : sur
+   un slug d'article en mono, assez pour faire deborder la barre et
+   l'etaler sur trois lignes. Un vrai navigateur tronque, celui-ci
+   aussi. */
 .browser-chrome-url {
   flex         : 0 1 auto;
+  min-width    : 0;
   margin-left  : 8px;
   padding      : 3px 12px;
   text-align   : left;
@@ -1860,6 +1875,9 @@ a:not(.footer-duck):focus-visible {
   color        : var(--ink-light);
   font-family  : var(--font-mono);
   letter-spacing: 0.02em;
+  white-space  : nowrap;
+  overflow     : hidden;
+  text-overflow: ellipsis;
 }
 .browser-chrome-live {
   margin-left   : auto;
