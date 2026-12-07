@@ -100,6 +100,21 @@
         <span class="nav-status-dot anim-pulse"></span>
         <span class="nav-status-text">en recherche d'un CDI</span>
       </div>
+
+      <!-- Menu déroulant, visible seulement sous 900px : les pages du journal
+           perdaient toute navigation au téléphone, la liste au-dessus étant
+           masquée sans rien pour la remplacer. -->
+      <details class="nav-menu">
+        <summary>menu</summary>
+        <ul class="nav-menu-links" role="list">
+          <li><a href="/#index"    class="nav-link">index</a></li>
+          <li><a href="/#parcours" class="nav-link">parcours</a></li>
+          <li><a href="/#stack"    class="nav-link">stack</a></li>
+          <li><a href="/projets/"  class="nav-link">projets</a></li>
+          <li><a href="/journal/"  class="nav-link" aria-current="page">journal</a></li>
+          <li><a href="/#contact"  class="nav-link">contact</a></li>
+        </ul>
+      </details>
     </nav>
 
 {{MAIN}}
