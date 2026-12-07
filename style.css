@@ -2329,13 +2329,6 @@ a:not(.footer-duck):focus-visible {
   animation     : qr-open 0.22s cubic-bezier(0.2, 0.7, 0.3, 1) both;
 }
 
-.qr-panel-label {
-  font-size     : var(--text-sm);
-  letter-spacing: 0.2em;
-  color         : var(--accent);
-  margin-bottom : var(--space-md);
-}
-
 /* La plaque claire. Le SVG porte deja sa marge silencieuse de
    quatre modules, donc pas de rembourrage a ajouter ici. */
 .qr-plate {
