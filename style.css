@@ -18,6 +18,11 @@
    11. Responsive - tablet (< 900px)
    12. Responsive - mobile (< 600px)
    13. Journal & article - section 06 + /journal pages
+   14. v2 - La couche instrument
+   15. v2 - Le mouvement
+   16. v2 - Tibec se reveille
+   17. v2 - Respiration en fin de page
+   18. v2 - Le QR de la barre d'adresse
    ============================================================ */
 
 
@@ -95,6 +100,11 @@
   /* Champ des medaillons du journal : deja sombre en v1, il devient
      la seule couleur de la charte que le v2 n'a pas eu a toucher. */
   --medallion    : #0A1422;
+
+  /* La seule surface claire du site, et ce n'est pas un choix esthetique :
+     un QR clair sur modules sombres se scanne partout, l'inverse non.
+     Les modules sont en --cream-dark dessus, soit 18.9:1. */
+  --paper        : #F2EEE6;
 
   /* Type scale - six tailles, point. Les blocs s'y conforment, pas l'inverse. */
   --text-sm   : 11px;   /* labels, méta, légendes */
@@ -2199,4 +2209,179 @@ a:not(.footer-duck):focus-visible {
 
 @media (max-width: 600px) {
   :root { --page-tail: 72px; }
+}
+
+
+/* ============================================================
+   18. v2 - Le QR de la barre d'adresse
+   Les vrais navigateurs rangent le partage dans la barre
+   d'adresse : celui-ci fait pareil. Ouvert, le <summary> devient
+   le fond plein ecran, donc cliquer n'importe ou a cote referme,
+   et la croix en haut a droite n'est que son ::after.
+   Un <dialog> ferait mieux (Echap, focus piege, defilement
+   bloque) mais il ne s'ouvre qu'en JavaScript, et la page n'en
+   embarque toujours pas une ligne. Le compromis est assume.
+   ============================================================ */
+
+.qr {
+  display: flex;
+}
+
+.qr-trigger {
+  display      : grid;
+  place-items  : center;
+  width        : 22px;
+  height       : 22px;
+  list-style   : none;
+  cursor       : pointer;
+  color        : var(--ink-faint);
+  background   : var(--inset);
+  border       : 0.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  transition   : color 0.25s ease, border-color 0.25s ease;
+}
+
+.qr-trigger::-webkit-details-marker { display: none; }
+
+/* Le site ne stylait que les liens : un summary n'en est pas un,
+   et il heritait de l'anneau par defaut du navigateur. */
+.qr-trigger:focus-visible {
+  outline       : 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.qr-trigger:hover,
+.qr[open] > .qr-trigger {
+  color       : var(--accent);
+  border-color: var(--border-strong);
+}
+
+.qr-trigger-icon {
+  width : 11px;
+  height: 11px;
+  fill  : currentColor;
+}
+
+/* Le voile : un pseudo-element du summary, donc le clic le referme. */
+.qr[open] > .qr-trigger::before {
+  content   : '';
+  position  : fixed;
+  inset     : 0;
+  z-index   : 80;
+  background: rgba(6, 8, 11, 0.78);
+  animation : qr-veil 0.18s ease both;
+}
+
+/* La croix suit le bord de l'ecran et pas celui du panneau : sa
+   hauteur depend du contenu, et un ::after ne sait pas la lire. */
+.qr[open] > .qr-trigger::after {
+  content      : '\00d7';
+  position     : fixed;
+  z-index      : 82;
+  top          : 18px;
+  right        : 18px;
+  display      : grid;
+  place-items  : center;
+  width        : 34px;
+  height       : 34px;
+  font-size    : 20px;
+  line-height  : 1;
+  color        : var(--ink-light);
+  background   : var(--surface);
+  border       : 0.5px solid var(--border-strong);
+  border-radius: var(--radius-md);
+}
+
+.qr-panel {
+  position      : fixed;
+  z-index       : 81;
+  top           : 50%;
+  left          : 50%;
+  translate     : -50% -50%;
+  width         : min(86vw, 320px);
+  display       : flex;
+  flex-direction: column;
+  align-items   : center;
+  padding       : var(--space-lg);
+  background    : var(--surface);
+  border        : 0.5px solid var(--border-strong);
+  border-radius : var(--radius-lg);
+  box-shadow    : 0 24px 60px rgba(0, 0, 0, 0.55);
+  cursor        : default;
+  animation     : qr-open 0.22s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+.qr-panel-label {
+  font-size     : var(--text-sm);
+  letter-spacing: 0.2em;
+  color         : var(--accent);
+  margin-bottom : var(--space-md);
+}
+
+/* La plaque claire. Le SVG porte deja sa marge silencieuse de
+   quatre modules, donc pas de rembourrage a ajouter ici. */
+.qr-plate {
+  position     : relative;
+  width        : 100%;
+  background   : var(--paper);
+  border-radius: var(--radius-md);
+  overflow     : hidden;
+  line-height  : 0;
+}
+
+.qr-plate-code {
+  display: block;
+  width  : 100%;
+  height : auto;
+}
+
+/* Le SVG reserve un disque vide de 23.2% au centre. La tete reste
+   sous cette largeur, donc elle ne recouvre aucun module que le
+   code n'avait pas deja sacrifie, et la correction de niveau H
+   n'a meme pas a travailler. Ne pas depasser 23%. */
+.qr-plate-duck {
+  position : absolute;
+  top      : 50%;
+  left     : 50%;
+  translate: -50% -50%;
+  width    : 21%;
+  height   : auto;
+}
+
+.qr-panel-url {
+  margin-top    : var(--space-md);
+  font-family   : var(--font-mono);
+  font-size     : var(--text-lg);
+  letter-spacing: 0.02em;
+  color         : var(--ink);
+}
+
+.qr-panel-note {
+  margin-top: var(--space-xs);
+  font-size : var(--text-sm);
+  color     : var(--ink-faint);
+  text-align: center;
+}
+
+@keyframes qr-veil {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes qr-open {
+  from { opacity: 0; transform: translateY(calc(var(--amp) * 10px)) scale(0.985); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (max-width: 600px) {
+  /* Au doigt, 22px ne se vise pas. */
+  .qr-trigger { width: 26px; height: 26px; }
+  .qr-trigger-icon { width: 13px; height: 13px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qr[open] > .qr-trigger::before,
+  .qr-panel {
+    animation: none !important;
+  }
 }
