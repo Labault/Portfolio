@@ -115,6 +115,13 @@ The commit line always says `main`, because `deploy.sh` resets hard onto
 `origin/main` and that is the ref the published page comes from whatever branch
 it was built on; if git is unreachable the line is dropped rather than faked.
 
+The sha beside it is one commit behind, and always will be. `build.php` reads
+`HEAD`, so a build you then commit names the commit before the one shipping the
+page. The alternative is printing a sha that does not exist yet, which is a
+worse kind of wrong. Just don't let it drift further: edit `index.html` by hand
+a few times without rebuilding and the line quietly starts naming a commit from
+last week.
+
 The third line is the one the build cannot fill. No request is issued at build
 time, so `build.php` leaves the status pending and prints the only thing it can
 vouch for locally, the weight of the page it just wrote. `deploy.sh` finishes
