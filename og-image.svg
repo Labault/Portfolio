@@ -7,7 +7,7 @@
     s'ouvre quand on clique.
     Les couleurs sont ecrites en dur ici parce qu'un SVG autonome ne lit pas
     style.css : si les jetons bougent la-bas, ce fichier est a reprendre.
-    Rendu en JPEG par Chrome sans interface, voir le README.
+    Rasterisation en JPEG : ./render-og.sh (Chrome sans interface, polices locales).
   -->
   <defs>
     <clipPath id="cadre"><rect x="32" y="26" width="1136" height="578" rx="14"/></clipPath>
