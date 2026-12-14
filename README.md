@@ -314,22 +314,17 @@ machine," because there's nothing to break between my machine and the server.
 site is actually answering, instead of trusting that "the container is running"
 means "the page loads." It has, on occasion, not meant that.
 
-Because the whole directory is served statically, the journal *sources* (the
-generator, the Markdown, the templates) would otherwise be reachable over HTTP.
-They're public in this repo anyway, but there's no reason to serve them. This
-lives in the shared Caddy config on the VPS, not in this repo, so here's the
-fragment to drop into the `labault.dev` site block:
+Because the whole directory is served statically, and the deploy leaves a full
+git clone in it, everything that isn't the site would otherwise be reachable
+over HTTP: `.git`, the generator, the Markdown, the templates, the scripts.
+They're public in this repo anyway, but there's no reason to serve them. Until
+December 2026 this README showed a fragment for it that had never reached the
+server, and `/.git/config` answered 200.
 
-```caddyfile
-# Build-time sources: public in the repo, pointless to serve.
-@internal {
-    path /build.php
-    path /composer.json /composer.lock
-    path /journal/_posts/* /journal/_templates/*
-    path /tests/*
-}
-respond @internal 404
-```
+The rule lives in the shared proxy config,
+[`push-to-deploy/Caddyfile`](https://github.com/Labault/push-to-deploy/blob/main/Caddyfile),
+in the `labault.dev` block. A new internal path goes there, not here: this
+README used to carry its own copy, and that copy is exactly what drifted.
 
 ## The fine print
 
