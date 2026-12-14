@@ -28,6 +28,8 @@ const TEMPLATES_DIR = ROOT . '/journal/_templates';
 const BASE_URL      = 'https://labault.dev';
 const DEPLOY_BRANCH = 'main';          // la branche d'ou part le deploiement
 const TEASER_COUNT  = 3; // how many recent posts show up on the home page
+const SITE_CARD     = BASE_URL . '/og-image.jpg'; // og:image of pages without their own card
+const SITE_CARD_ALT = 'Thibault Lafaurie · Développeur Backend en prod';
 
 const MONTHS_FR = [
     1 => 'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
@@ -449,6 +451,81 @@ function generateMedallionSvg(string $apiKey, array $meta, string $body): string
     ])) . "\n";
 }
 
+/* ---------- share cards -------------------------------------------------- */
+
+/**
+ * Resolve an article's share card (its og:image), drawing it on first build.
+ * Like the medallion, the JPEG is a committed asset: once it exists a normal
+ * build reuses it. Drawing needs Chrome and ImageMagick through render-og.sh;
+ * without them the build goes on and returns '', so the page keeps the site
+ * card instead of failing over a preview image.
+ *
+ * @param array<string, mixed> $post
+ */
+function ensureShareCard(array $post, bool $regenerate): string
+{
+    $rel = 'assets/journal/og/' . $post['slug'] . '.jpg';
+    $abs = ROOT . '/' . $rel;
+
+    if (is_file($abs) && !$regenerate) {
+        return $rel;
+    }
+
+    $template = file_get_contents(TEMPLATES_DIR . '/og-card.svg');
+    if (false === $template) {
+        fwrite(STDERR, "Template introuvable : og-card.svg\n");
+        exit(1);
+    }
+
+    $svg = strtr($template, [
+        '{{URL}}'     => esc('labault.dev/journal/' . $post['slug']),
+        '{{KICKER}}'  => esc('JOURNAL · ' . mb_strtoupper(dateHuman($post['date']))),
+        '{{TITLE}}'   => esc($post['title']),
+        '{{ART}}'     => shareCardArt($post),
+        '{{READING}}' => esc($post['reading'] . ' de lecture'),
+    ]);
+
+    $source = sys_get_temp_dir() . '/og-card-' . $post['slug'] . '-' . getmypid() . '.svg';
+    file_put_contents($source, $svg);
+    @mkdir(dirname($abs), 0o755, true);
+
+    exec(escapeshellarg(ROOT . '/render-og.sh') . ' ' . escapeshellarg($source) . ' ' . escapeshellarg($abs) . ' 2>&1', $output, $status);
+    @unlink($source);
+
+    if (0 !== $status) {
+        $reason = trim((string) end($output));
+        fwrite(STDERR, "⚠ « {$post['title']} » : carte de partage non générée ($reason), carte du site utilisée.\n");
+
+        return '';
+    }
+
+    fwrite(STDERR, "  ✓ $rel\n");
+
+    return $rel;
+}
+
+/**
+ * What sits on the right of a share card: the medallion inlined as a nested
+ * <svg> (inlined rather than an <img> so its legend gets the site's fonts),
+ * or the same serif monogram as the journal list when there is no medallion.
+ *
+ * @param array<string, mixed> $post
+ */
+function shareCardArt(array $post): string
+{
+    $thumbnail = ROOT . '/' . $post['thumbnail'];
+    if ('' === $post['thumbnail'] || !str_ends_with($thumbnail, '.svg') || !is_file($thumbnail)) {
+        $initial = esc(mb_strtoupper(mb_substr($post['title'], 0, 1)));
+
+        return '<circle cx="934" cy="318" r="150" fill="#0B0E12" stroke="#FF6B3D" stroke-opacity="0.55" stroke-width="2"/>'
+             . '<text x="934" y="318" text-anchor="middle" dominant-baseline="central" font-family="\'DM Serif Display\', Georgia, serif" font-size="150" fill="#FF6B3D">' . $initial . '</text>';
+    }
+
+    $medallion = preg_replace('/^<\?xml[^>]*>\s*/', '', trim((string) file_get_contents($thumbnail)));
+
+    return preg_replace('/<svg\b/', '<svg x="724" y="160" width="420" height="315"', (string) $medallion, 1) ?? '';
+}
+
 /* ---------- 1. load posts ------------------------------------------------ */
 
 $converter = new CommonMarkConverter([
@@ -497,8 +574,8 @@ foreach ($files as $file) {
     // we use (and generate on first build) the conventional assets/journal/<slug>.svg.
     $thumb      = $meta['thumbnail'] ?? '';
     $defaultRel = "assets/journal/$slug.svg";
+    $regen      = $force && ($forceSlug === null || $forceSlug === $slug);
     if ($thumb === '' || $thumb === $defaultRel) {
-        $regen = $force && ($forceSlug === null || $forceSlug === $slug);
         $thumb = ensureThumbnail($slug, $meta, $body, $regen);
     }
 
@@ -510,6 +587,7 @@ foreach ($files as $file) {
         'thumbnail'   => $thumb,
         'reading'     => readingTime($body),
         'bodyHtml'    => $converter->convert($body)->getContent(),
+        'regen'       => $regen,
     ];
 }
 
@@ -549,14 +627,18 @@ foreach ($posts as $post) {
         'BODY'         => $post['bodyHtml'],
     ]);
 
+    $card = ensureShareCard($post, $post['regen']);
+
     $page = render($layout, [
-        'TITLE'       => esc($post['title']) . ' · Journal · Thibault Lafaurie',
-        'DESCRIPTION' => esc($post['description']),
-        'CANONICAL'   => $url,
-        'OG_TYPE'     => 'article',
-        'CHROME_URL'  => 'https://labault.dev/journal/' . $post['slug'],
-        'HEAD_EXTRA'  => "\n<!-- JSON-LD : BlogPosting -->\n<script type=\"application/ld+json\">\n$jsonLd\n</script>",
-        'MAIN'        => $main,
+        'TITLE'        => esc($post['title']) . ' · Journal · Thibault Lafaurie',
+        'DESCRIPTION'  => esc($post['description']),
+        'CANONICAL'    => $url,
+        'OG_TYPE'      => 'article',
+        'OG_IMAGE'     => '' !== $card ? BASE_URL . '/' . $card : SITE_CARD,
+        'OG_IMAGE_ALT' => '' !== $card ? esc($post['title']) : SITE_CARD_ALT,
+        'CHROME_URL'   => 'https://labault.dev/journal/' . $post['slug'],
+        'HEAD_EXTRA'   => "\n<!-- JSON-LD : BlogPosting -->\n<script type=\"application/ld+json\">\n$jsonLd\n</script>",
+        'MAIN'         => $main,
     ]);
 
     $dir = ROOT . '/journal/' . $post['slug'];
@@ -592,13 +674,15 @@ foreach ($byYear as $year => $yearPosts) {
 
 $indexMain = render(tpl('list'), ['GROUPS' => $groups]);
 $indexPage = render($layout, [
-    'TITLE'       => 'Journal · Thibault Lafaurie',
-    'DESCRIPTION' => 'Notes de prod : migrations, legacy, infra et les pièges du terrain. Le journal de Thibault Lafaurie, développeur backend PHP / Symfony.',
-    'CANONICAL'   => BASE_URL . '/journal/',
-    'OG_TYPE'     => 'website',
-    'CHROME_URL'  => 'https://labault.dev/journal',
-    'HEAD_EXTRA'  => '',
-    'MAIN'        => $indexMain,
+    'TITLE'        => 'Journal · Thibault Lafaurie',
+    'DESCRIPTION'  => 'Notes de prod : migrations, legacy, infra et les pièges du terrain. Le journal de Thibault Lafaurie, développeur backend PHP / Symfony.',
+    'CANONICAL'    => BASE_URL . '/journal/',
+    'OG_TYPE'      => 'website',
+    'OG_IMAGE'     => SITE_CARD,
+    'OG_IMAGE_ALT' => SITE_CARD_ALT,
+    'CHROME_URL'   => 'https://labault.dev/journal',
+    'HEAD_EXTRA'   => '',
+    'MAIN'         => $indexMain,
 ]);
 
 @mkdir(ROOT . '/journal', 0o755, true);

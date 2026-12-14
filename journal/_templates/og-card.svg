@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <!--
+    Carte de partage d'un article : la meme fenetre que og-image.svg, mais
+    ouverte sur l'article. A gauche le titre, a droite son medaillon.
+    build.php remplit les trous et rasterise avec ./render-og.sh ; ne pas
+    l'ouvrir tel quel, les {{...}} ne sont pas du SVG.
+    Le titre passe par un foreignObject parce qu'un <text> SVG ne revient
+    pas a la ligne, et qu'un titre de 70 caracteres en a besoin.
+    Ids prefixes "carte-" : le medaillon est insere tel quel et a les siens.
+  -->
+  <defs>
+    <clipPath id="carte-cadre"><rect x="32" y="26" width="1136" height="578" rx="14"/></clipPath>
+    <clipPath id="carte-url"><rect x="124" y="39" width="1012" height="28" rx="4"/></clipPath>
+    <clipPath id="carte-art"><rect x="724" y="160" width="420" height="315" rx="12"/></clipPath>
+    <radialGradient id="carte-champ" cx="74%" cy="40%" r="78%">
+      <stop offset="0%" stop-color="#151B24"/>
+      <stop offset="100%" stop-color="#0E1218"/>
+    </radialGradient>
+    <filter id="carte-ombre" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="16" stdDeviation="26" flood-color="#000000" flood-opacity="0.6"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="630" fill="#06080B"/>
+  <rect x="32" y="26" width="1136" height="578" rx="14" fill="#11151B" filter="url(#carte-ombre)"/>
+
+  <g clip-path="url(#carte-cadre)">
+    <rect x="32" y="26" width="1136" height="578" fill="url(#carte-champ)"/>
+
+    <!-- Barre de chrome, l'URL est celle de l'article -->
+    <rect x="32" y="26" width="1136" height="54" fill="#161B22"/>
+    <rect x="32" y="79.5" width="1136" height="0.5" fill="#1F2730"/>
+    <circle cx="62" cy="53" r="5.5" fill="#5E6977"/>
+    <circle cx="81" cy="53" r="5.5" fill="#FF6B3D"/>
+    <circle cx="100" cy="53" r="5.5" fill="#4CA98C"/>
+    <rect x="124" y="39" width="1012" height="28" rx="4" fill="#0B0E12" stroke="#1F2730"/>
+    <text clip-path="url(#carte-url)" x="139" y="58" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15" letter-spacing="0.3" fill="#99A4B2">{{URL}}</text>
+
+    <!-- Colonne de texte, centree entre les deux barres -->
+    <foreignObject x="84" y="80" width="600" height="476">
+      <div xmlns="http://www.w3.org/1999/xhtml" style="height:100%; display:flex; flex-direction:column; justify-content:center; gap:22px;">
+        <div style="font-family:'Inter', system-ui, sans-serif; font-size:15px; letter-spacing:3.2px; color:#FF6B3D;">{{KICKER}}</div>
+        <div style="font-family:'DM Serif Display', Georgia, serif; font-size:56px; line-height:1.12; color:#E6EAF0; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:5; overflow:hidden;">{{TITLE}}</div>
+      </div>
+    </foreignObject>
+
+    <!-- Le medaillon de l'article, dans un cadre arrondi -->
+    <g clip-path="url(#carte-art)">
+      {{ART}}
+    </g>
+    <rect x="724" y="160" width="420" height="315" rx="12" fill="none" stroke="#1F2730"/>
+
+    <!-- Barre d'etat -->
+    <rect x="32" y="556" width="1136" height="48" fill="#161B22"/>
+    <rect x="32" y="556" width="1136" height="0.5" fill="#2B3540"/>
+    <text x="84" y="586" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" fill="#99A4B2">Thibault Lafaurie · Développeur Backend</text>
+    <text x="1116" y="586" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" fill="#4CA98C">{{READING}}</text>
+  </g>
+
+  <rect x="32" y="26" width="1136" height="578" rx="14" fill="none" stroke="#1F2730"/>
+</svg>

@@ -2,7 +2,13 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# Rasterise la carte de partage : og-image.svg -> og-image.jpg.
+# Rasterise une carte de partage SVG en JPEG 1200x630.
+#
+#     ./render-og.sh                        # og-image.svg -> og-image.jpg
+#     ./render-og.sh carte.svg carte.jpg    # une autre carte (build.php s'en sert
+#                                           # pour celle de chaque article)
+#
+# Les chemins sont relatifs a la racine du depot, ou absolus.
 #
 # Pourquoi un script plutot qu'une commande dans le README : la carte est
 # composee en DM Serif Display, qui vit dans assets/fonts/ et n'est pas
@@ -15,8 +21,8 @@ cd "$(dirname "$0")"
 # exactement comme --font-mono dans style.css : le rendu est donc reproductible
 # sur un Mac, pas ailleurs. C'est volontaire, la carte doit ressembler au site.
 
-readonly SOURCE="og-image.svg"
-readonly TARGET="og-image.jpg"
+readonly SOURCE="${1:-og-image.svg}"
+readonly TARGET="${2:-og-image.jpg}"
 readonly WIDTH=1200
 readonly HEIGHT=630
 readonly QUALITY=90
